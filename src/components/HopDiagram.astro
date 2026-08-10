@@ -1,0 +1,354 @@
+---
+export interface Props {
+  active: number;
+}
+
+const { active } = Astro.props;
+
+const hops = [
+  { id: 1, edge: 'mcp', label: '401', sub: 'POST /mcp' },
+  { id: 2, edge: 'mcp', label: 'resource', sub: 'GET /.well-known/…' },
+  { id: 3, edge: 'auth', label: 'discover', sub: 'GET /.well-known/…' },
+  { id: 4, edge: 'auth', label: 'register', sub: 'POST /register' },
+  { id: 5, edge: 'auth', label: 'PKCE', sub: 'GET /authorize' },
+  { id: 6, edge: 'mcp', label: 'Bearer', sub: 'POST /mcp' },
+] as const;
+
+const stateOf = (id: number) => (id === active ? 'current' : id < active ? 'done' : 'pending');
+const edgeDone = (edge: 'mcp' | 'auth') => hops.some((h) => h.id < active && h.edge === edge);
+const current = hops[active - 1];
+const currentIsErr = active === 1;
+const currentIsOk = active === 6;
+---
+
+<div class="hop-wrap">
+  <ol class="hop-steps" aria-label="The six hops of the handshake">
+    {
+      hops.map((h) => (
+        <li class:list={['hop-step', stateOf(h.id), h.id === 1 ? 'is-err' : '', h.id === 6 ? 'is-ok' : '']}>
+          <span class="hop-dot">{h.id}</span>
+          <span class="hop-label">{h.label}</span>
+        </li>
+      ))
+    }
+  </ol>
+
+  <div class="hop-figure">
+    <svg class="hop-svg" viewBox="0 0 600 210" role="img" aria-label="Flow between client, MCP server and auth server">
+      <defs>
+        <marker id="hop-arrow-mcp" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" />
+        </marker>
+        <marker id="hop-arrow-mcp-err" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" />
+        </marker>
+        <marker id="hop-arrow-auth" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" />
+        </marker>
+      </defs>
+
+      <path class:list={['hop-rail', 'rail-mcp', edgeDone('mcp') ? 'is-done' : '']} d="M 83 140 C 130 92 205 84 295 70" />
+      <path class:list={['hop-rail', 'rail-auth', edgeDone('auth') ? 'is-done' : '']} d="M 148 164 C 250 196 390 196 452 164" />
+
+      <path
+        class:list={[
+          'hop-flow',
+          'flow-mcp',
+          current.edge === 'mcp' ? 'is-on' : '',
+          currentIsErr ? 'is-err' : '',
+          currentIsOk ? 'is-ok' : '',
+        ]}
+        d="M 83 140 C 130 92 205 84 295 70"
+        marker-end={currentIsErr ? 'url(#hop-arrow-mcp-err)' : 'url(#hop-arrow-mcp)'}
+      />
+      <path
+        class:list={['hop-flow', 'flow-auth', current.edge === 'auth' ? 'is-on' : '']}
+        d="M 148 164 C 250 196 390 196 452 164"
+        marker-end="url(#hop-arrow-auth)"
+      />
+
+      <g class="hop-node node-client">
+        <rect x="18" y="140" width="130" height="48" rx="12" />
+        <text class="n-title" x="83" y="164" text-anchor="middle">CLIENT</text>
+        <text class="n-sub" x="83" y="179" text-anchor="middle">the app</text>
+      </g>
+      <g class="hop-node node-mcp">
+        <rect x="235" y="22" width="130" height="48" rx="12" />
+        <text class="n-title" x="300" y="46" text-anchor="middle">MCP SERVER</text>
+        <text class="n-sub" x="300" y="61" text-anchor="middle">:3001 /mcp</text>
+      </g>
+      <g class="hop-node node-auth">
+        <rect x="452" y="140" width="130" height="48" rx="12" />
+        <text class="n-title" x="517" y="164" text-anchor="middle">AUTH SERVER</text>
+        <text class="n-sub" x="517" y="179" text-anchor="middle">:3002</text>
+      </g>
+    </svg>
+
+    <div class:list={['hop-pill', current.edge, currentIsErr ? 'is-err' : '', currentIsOk ? 'is-ok' : '']} aria-hidden="true">
+      <span class="hop-pill-label">{current.label}</span>
+      <span class="hop-pill-sub">{current.sub}</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .hop-wrap {
+    margin: 0 auto 0.75rem;
+    max-width: 580px;
+  }
+
+  .hop-steps {
+    display: flex;
+    gap: 0.1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0.35rem;
+  }
+
+  .hop-step {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .hop-steps::before {
+    content: '';
+    position: absolute;
+    left: 7%;
+    right: 7%;
+    top: 13px;
+    height: 2px;
+    background: var(--border);
+  }
+
+  .hop-dot {
+    position: relative;
+    z-index: 1;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    color: var(--muted);
+    transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, transform 0.3s ease,
+      box-shadow 0.3s ease;
+  }
+
+  .hop-step.done .hop-dot {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .hop-step.done.is-err .hop-dot {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #fff;
+  }
+
+  .hop-step.done.is-ok .hop-dot {
+    background: #16a34a;
+    border-color: #16a34a;
+    color: #fff;
+  }
+
+  .hop-step.current .hop-dot {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+    box-shadow: 0 0 0 5px var(--accent-glow);
+    transform: scale(1.15);
+  }
+
+  .hop-step.current.is-err .hop-dot {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #fff;
+    box-shadow: 0 0 0 5px rgba(220, 38, 38, 0.18);
+  }
+
+  .hop-step.current.is-ok .hop-dot {
+    background: #16a34a;
+    border-color: #16a34a;
+    color: #fff;
+    box-shadow: 0 0 0 5px rgba(22, 163, 74, 0.18);
+  }
+
+  .hop-label {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .hop-step.current .hop-label {
+    color: var(--text-strong);
+    font-weight: 700;
+  }
+
+  .hop-step.done .hop-label {
+    color: var(--muted);
+  }
+
+  .hop-figure {
+    position: relative;
+  }
+
+  .hop-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .hop-rail {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 2;
+    stroke-dasharray: 5 6;
+    transition: stroke 0.3s ease;
+  }
+
+  .hop-rail.is-done {
+    stroke: color-mix(in srgb, var(--accent) 40%, var(--border));
+  }
+
+  .hop-flow {
+    fill: none;
+    stroke-width: 3;
+    stroke: var(--accent);
+    stroke-linecap: round;
+    stroke-dasharray: 9 7;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .hop-flow.is-on {
+    opacity: 1;
+    animation: hop-dash 1.1s linear infinite;
+  }
+
+  .hop-flow.is-err {
+    stroke: #ef4444;
+  }
+
+  .hop-flow.is-ok {
+    stroke: #22c55e;
+  }
+
+  @keyframes hop-dash {
+    to {
+      stroke-dashoffset: -16;
+    }
+  }
+
+  #hop-arrow-mcp path,
+  #hop-arrow-auth path {
+    fill: var(--accent);
+  }
+
+  #hop-arrow-mcp-err path {
+    fill: #ef4444;
+  }
+
+  .hop-node rect {
+    fill: var(--surface);
+    stroke: var(--border);
+    stroke-width: 1.5;
+  }
+
+  .node-client rect {
+    stroke: color-mix(in srgb, var(--accent) 45%, var(--border));
+  }
+
+  .node-mcp rect {
+    stroke: color-mix(in srgb, #0891b2 55%, var(--border));
+  }
+
+  .node-auth rect {
+    stroke: color-mix(in srgb, #8b5cf6 55%, var(--border));
+  }
+
+  .n-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    fill: var(--text-strong);
+  }
+
+  .n-sub {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    fill: var(--muted);
+  }
+
+  .hop-pill {
+    position: absolute;
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding: 0.28rem 0.7rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+
+  .hop-pill.mcp {
+    top: 8%;
+    left: 46%;
+  }
+
+  .hop-pill.auth {
+    bottom: 2%;
+    left: 46%;
+  }
+
+  .hop-pill-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .hop-pill-sub {
+    font-size: 0.64rem;
+    color: var(--muted);
+  }
+
+  .hop-pill.is-err {
+    border-color: rgba(239, 68, 68, 0.4);
+  }
+
+  .hop-pill.is-err .hop-pill-label {
+    color: #ef4444;
+  }
+
+  .hop-pill.is-ok {
+    border-color: rgba(34, 197, 94, 0.4);
+  }
+
+  .hop-pill.is-ok .hop-pill-label {
+    color: #22c55e;
+  }
+
+  @media (max-width: 720px) {
+    .hop-pill-sub {
+      display: none;
+    }
+
+    .hop-pill {
+      padding: 0.24rem 0.55rem;
+    }
+  }
+</style>

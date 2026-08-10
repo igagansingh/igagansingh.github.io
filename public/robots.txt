@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://igagansingh.com/sitemap-index.xml

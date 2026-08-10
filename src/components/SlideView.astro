@@ -1,0 +1,694 @@
+---
+import HopDiagram from './HopDiagram.astro';
+import type { CodeBlock, Slide } from '../data/decks/types';
+
+interface Props {
+  slide: Slide;
+  index: number;
+}
+
+const { slide, index } = Astro.props;
+
+const inlineCode = (s: string) =>
+  s
+    .split('`')
+    .map((seg, i) => (i % 2 ? `<code>${seg}</code>` : seg.replace(/\*([^*]+)\*/g, '<em>$1</em>')))
+    .join('');
+
+const statusOf = (code: string) => {
+  const m = code.match(/HTTP\/\d(?:\.\d)?\s+(\d{3})/);
+  if (!m) return '';
+  const n = Number(m[1]);
+  if (n >= 200 && n < 300) return 'ok';
+  if (n >= 400) return 'err';
+  return 'warn';
+};
+
+const dotClass = (kind: CodeBlock['kind'], code: string) => {
+  if (kind === 'response') return statusOf(code);
+  if (kind === 'request') return 'req';
+  if (kind === 'json') return 'json';
+  if (kind === 'bash') return 'bash';
+  return 'log';
+};
+
+const headLabel = (b: CodeBlock) => {
+  if (b.label) return b.label;
+  switch (b.kind) {
+    case 'request':
+      return 'request';
+    case 'response':
+      return 'response';
+    case 'json':
+      return 'json';
+    case 'bash':
+      return 'shell';
+    default:
+      return 'log';
+  }
+};
+
+const logLine = (line: string) => {
+  if (line.startsWith('MCP')) return 'mcp';
+  if (line.startsWith('AUTH')) return 'auth';
+  if (line.trimStart().startsWith('#') || line.trimStart().startsWith('!!')) return 'cmt';
+  return '';
+};
+---
+
+{slide.kind === 'cover' && (
+  <section class="deck-slide cover-slide" data-i={index} aria-hidden={index !== 0} style={`transform: translateX(${index * 100}%); opacity: ${index === 0 ? 1 : 0}; visibility: ${index === 0 ? 'visible' : 'hidden'};`}>
+    <div class="slide-shell">
+      <div class="slide-inner">
+        <p class="deck-kicker">{slide.kicker}</p>
+        <h2 class="cover-title">{slide.title}</h2>
+        <p class="cover-sub">{slide.subtitle}</p>
+        <div class="cover-stats">
+          {slide.stats.map((s) => (
+            <div class="cover-stat">
+              <span class="cover-stat-v">{s.value}</span>
+              <span class="cover-stat-l">{s.label}</span>
+            </div>
+          ))}
+        </div>
+        {slide.links && (
+          <div class="slide-links">
+            {slide.links.map((l) => (
+              <a class="slide-link" href={l.href}>
+                {l.label} <span aria-hidden="true">→</span>
+              </a>
+            ))}
+          </div>
+        )}
+        <p class="cover-hint">{slide.hint}</p>
+      </div>
+    </div>
+  </section>
+)}
+
+{slide.kind === 'step' && (
+  <section class="deck-slide step-slide" data-i={index} aria-hidden={index !== 0} style={`transform: translateX(${index * 100}%); opacity: ${index === 0 ? 1 : 0}; visibility: ${index === 0 ? 'visible' : 'hidden'};`}>
+    <span class="step-num" aria-hidden="true">{slide.step}</span>
+    <div class="slide-shell">
+      <div class="slide-inner">
+        <div class="slide-head">
+          <p class="deck-kicker">{slide.kicker}</p>
+          <h2 class="slide-title">{slide.title}</h2>
+        </div>
+        <HopDiagram active={slide.step} />
+        <div class="step-grid">
+          <ul class="slide-points">
+            {slide.body.map((p) => (
+              <li set:html={inlineCode(p)} />
+            ))}
+          </ul>
+          <div class:list={['code-col', slide.blocks.length > 1 ? 'code-col-pair' : '']}>
+            {slide.blocks.map((b) => (
+              <div class:list={['code-panel', b.kind, dotClass(b.kind, b.code)]}>
+                <div class="code-head">
+                  <span class="dot" aria-hidden="true"></span>
+                  <span>{headLabel(b)}</span>
+                </div>
+                <div class="code-body">
+                  {b.code.split('\n').map((line) => (
+                    <div class:list={['code-line', logLine(line)]}>{line || ' '}</div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+)}
+
+{slide.kind === 'finding' && (
+  <section class:list={['deck-slide', 'finding-slide', `tone-${slide.tone}`]} data-i={index} aria-hidden={index !== 0} style={`transform: translateX(${index * 100}%); opacity: ${index === 0 ? 1 : 0}; visibility: ${index === 0 ? 'visible' : 'hidden'};`}>
+    <div class="slide-shell">
+      <div class="slide-inner">
+        <p class="deck-kicker">Finding</p>
+        <div class="finding-head">
+          <span class="finding-tag">{slide.tag}</span>
+          <h2 class="slide-title">{slide.title}</h2>
+        </div>
+        <div class="step-grid">
+          <ul class="slide-points">
+            {slide.body.map((p) => (
+              <li set:html={inlineCode(p)} />
+            ))}
+          </ul>
+          {slide.blocks && slide.blocks.length > 0 && (
+            <div class:list={['code-col', slide.blocks.length > 1 ? 'code-col-pair' : '']}>
+              {slide.blocks.map((b) => (
+                <div class:list={['code-panel', b.kind, dotClass(b.kind, b.code)]}>
+                  <div class="code-head">
+                    <span class="dot" aria-hidden="true"></span>
+                    <span>{headLabel(b)}</span>
+                  </div>
+                  <div class="code-body">
+                    {b.code.split('\n').map((line) => (
+                      <div class:list={['code-line', logLine(line)]}>{line || ' '}</div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  </section>
+)}
+
+{slide.kind === 'plain' && (
+  <section class="deck-slide plain-slide" data-i={index} aria-hidden={index !== 0} style={`transform: translateX(${index * 100}%); opacity: ${index === 0 ? 1 : 0}; visibility: ${index === 0 ? 'visible' : 'hidden'};`}>
+    <div class="slide-shell">
+      <div class="slide-inner">
+        <div class="slide-head">
+          {slide.kicker && <p class="deck-kicker">{slide.kicker}</p>}
+          <h2 class="slide-title">{slide.title}</h2>
+        </div>
+        {slide.body && slide.body.length > 0 && (
+          <p class="slide-lead" set:html={slide.body.map(inlineCode).join('<br/><br/>')} />
+        )}
+        {slide.blocks && slide.blocks.length > 0 && (
+          <div class:list={['code-col', slide.blocks.length > 1 ? 'code-col-wide' : 'code-col-narrow']}>
+            {slide.blocks.map((b) => (
+              <div class:list={['code-panel', b.kind, dotClass(b.kind, b.code)]}>
+                <div class="code-head">
+                  <span class="dot" aria-hidden="true"></span>
+                  <span>{headLabel(b)}</span>
+                </div>
+                <div class="code-body">
+                  {b.code.split('\n').map((line) => (
+                    <div class:list={['code-line', logLine(line)]}>{line || ' '}</div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {slide.notes && slide.notes.length > 0 && (
+          <div class="notes-grid">
+            {slide.notes.map((n) => (
+              <div class:list={['note-card', n.tone ? `note-${n.tone}` : '']}>
+                <h3>{n.title}</h3>
+                <p set:html={inlineCode(n.body)} />
+              </div>
+            ))}
+          </div>
+        )}
+        {slide.links && (
+          <div class="slide-links">
+            {slide.links.map((l) => (
+              <a class="slide-link" href={l.href}>
+                {l.label} <span aria-hidden="true">→</span>
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+)}
+
+<style>
+  .deck-slide {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease, visibility 0.6s;
+  }
+
+  .slide-shell {
+    min-height: 100%;
+    width: 100%;
+    padding: 2rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .step-slide .slide-shell {
+    padding-block: 1.25rem;
+  }
+
+  .slide-inner {
+    width: 100%;
+    max-width: 1080px;
+    margin: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .deck-slide {
+      transition: none;
+    }
+  }
+
+  .deck-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    margin: 0 0 0.4rem;
+  }
+
+  .slide-title {
+    font-size: clamp(1.6rem, 3.4vw, 2.4rem);
+    margin: 0;
+    letter-spacing: -0.02em;
+  }
+
+  .slide-head {
+    margin-bottom: 1rem;
+  }
+
+  .slide-lead {
+    max-width: 62ch;
+    font-size: 1.05rem;
+    color: var(--muted);
+    margin: 0 0 1.25rem;
+  }
+
+  .slide-lead code {
+    font-size: 0.9em;
+  }
+
+  .step-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .slide-points {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+    align-content: start;
+  }
+
+  .slide-points li {
+    position: relative;
+    padding-left: 1.5rem;
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  .slide-points li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .slide-points code {
+    font-size: 0.88em;
+  }
+
+  .code-col {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .code-col-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .code-col-wide {
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  .code-col-narrow {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+  .code-panel {
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .code-head {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.45rem 0.85rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .code-head .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .code-panel.req .code-head .dot,
+  .code-panel.json .code-head .dot {
+    background: var(--accent);
+  }
+
+  .code-panel.ok .code-head .dot {
+    background: #16a34a;
+  }
+
+  .code-panel.err .code-head .dot {
+    background: #dc2626;
+  }
+
+  .code-panel.warn .code-head .dot {
+    background: #d97706;
+  }
+
+  .code-panel.bash .code-head .dot {
+    background: #0891b2;
+  }
+
+  .code-panel.req {
+    border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+  }
+
+  .code-panel.ok {
+    border-color: color-mix(in srgb, #16a34a 35%, var(--border));
+  }
+
+  .code-panel.err {
+    border-color: color-mix(in srgb, #dc2626 35%, var(--border));
+  }
+
+  .code-body {
+    padding: 0.85rem 1rem;
+    margin: 0;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    line-height: 1.55;
+    color: var(--text);
+    white-space: pre;
+  }
+
+  .code-line {
+    white-space: pre;
+  }
+
+  .code-panel.log {
+    background: #0d1117;
+    border-color: #30363d;
+  }
+
+  .code-panel.log .code-head {
+    background: #161b22;
+    border-color: #30363d;
+    color: #8b949e;
+  }
+
+  .code-panel.log .code-head .dot {
+    background: #6e7681;
+  }
+
+  .code-panel.log .code-body {
+    color: #c9d1d9;
+  }
+
+  .code-panel.log .code-line.mcp {
+    color: #5dd0ff;
+    font-weight: 600;
+  }
+
+  .code-panel.log .code-line.auth {
+    color: #ffd166;
+    font-weight: 600;
+  }
+
+  .code-panel.log .code-line.cmt {
+    color: #8b949e;
+  }
+
+  .code-panel.bash .code-line.cmt {
+    color: var(--muted);
+  }
+
+  .step-num {
+    position: absolute;
+    top: 0.4rem;
+    right: 2.5rem;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: clamp(6rem, 18vw, 13rem);
+    line-height: 1;
+    color: var(--text);
+    opacity: 0.05;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .finding-slide {
+    --tone: var(--accent);
+    --tone-bg: var(--accent-glow);
+  }
+
+  .finding-slide.tone-amber {
+    --tone: #d97706;
+    --tone-bg: rgba(217, 119, 6, 0.12);
+  }
+
+  .finding-slide.tone-violet {
+    --tone: #8b5cf6;
+    --tone-bg: rgba(139, 92, 246, 0.14);
+  }
+
+  .finding-slide.tone-cyan {
+    --tone: #0891b2;
+    --tone-bg: rgba(8, 145, 178, 0.14);
+  }
+
+  .finding-slide.tone-rose {
+    --tone: #e11d48;
+    --tone-bg: rgba(225, 29, 72, 0.12);
+  }
+
+  .finding-slide .deck-kicker {
+    color: var(--tone);
+  }
+
+  .finding-slide .slide-title {
+    color: var(--tone);
+  }
+
+  .finding-head {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+
+  .finding-tag {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.28rem 0.7rem;
+    border-radius: 999px;
+    background: var(--tone-bg);
+    color: var(--tone);
+    border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+    white-space: nowrap;
+  }
+
+  .finding-slide .slide-points li::before {
+    color: var(--tone);
+  }
+
+  .notes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 1rem;
+    margin-top: 0.25rem;
+  }
+
+  .note-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1.05rem 1.2rem;
+    box-shadow: var(--shadow-sm);
+    border-top: 3px solid var(--accent);
+  }
+
+  .note-card.note-green {
+    border-top-color: #16a34a;
+  }
+
+  .note-card.note-blue {
+    border-top-color: var(--accent);
+  }
+
+  .note-card.note-violet {
+    border-top-color: #8b5cf6;
+  }
+
+  .note-card.note-amber {
+    border-top-color: #d97706;
+  }
+
+  .note-card.note-cyan {
+    border-top-color: #0891b2;
+  }
+
+  .note-card.note-rose {
+    border-top-color: #e11d48;
+  }
+
+  .note-card h3 {
+    font-size: 1rem;
+    margin: 0 0 0.3rem;
+  }
+
+  .note-card p {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  .note-card p code {
+    font-size: 0.82em;
+  }
+
+  .slide-links {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-top: 1.4rem;
+  }
+
+  .slide-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.95rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-strong);
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  }
+
+  .slide-link:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .slide-link span {
+    font-weight: 700;
+  }
+
+  .cover-slide {
+    text-align: center;
+  }
+
+  .cover-slide .deck-kicker {
+    color: var(--accent-2);
+  }
+
+  .cover-title {
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    margin: 0 0 1rem;
+    letter-spacing: -0.03em;
+    background: linear-gradient(120deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .cover-sub {
+    max-width: 58ch;
+    margin: 0 auto 2rem;
+    font-size: clamp(1rem, 2vw, 1.2rem);
+    color: var(--muted);
+  }
+
+  .cover-stats {
+    display: flex;
+    justify-content: center;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.75rem;
+  }
+
+  .cover-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.9rem 1.4rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    min-width: 96px;
+  }
+
+  .cover-stat-v {
+    font-size: 1.7rem;
+    font-weight: 800;
+    color: var(--text-strong);
+    line-height: 1;
+  }
+
+  .cover-stat-l {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .cover-slide .slide-links {
+    justify-content: center;
+  }
+
+  .cover-hint {
+    margin-top: 2rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  @media (max-width: 860px) {
+    .step-grid {
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
+
+    .code-col-pair {
+      grid-template-columns: 1fr;
+    }
+
+    .slide-shell {
+      padding: 1.5rem 1.25rem;
+    }
+  }
+</style>

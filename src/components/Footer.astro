@@ -1,0 +1,28 @@
+---
+import { site } from '../data/site';
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <ul class="footer-links">
+      <li><a href="/">Home</a></li>
+      <li><a href="/work">Work</a></li>
+      <li><a href="/blog">Blog</a></li>
+      <li><a href="/travel">Travel</a></li>
+      <li>
+        <!--
+        <a href={site.author.resume} target="_blank" rel="noopener">
+          Resume PDF
+        </a>
+        -->
+      </li>
+    </ul>
+    <ul class="footer-links">
+      <li><a href={site.socials.github.url} target="_blank" rel="noopener">GitHub</a></li>
+      <li><a href={site.socials.linkedin.url} target="_blank" rel="noopener">LinkedIn</a></li>
+      <li><a href={site.socials.instagram.url} target="_blank" rel="noopener">Instagram</a></li>
+      <li><a href={site.socials.rss.url}>RSS</a></li>
+    </ul>
+    <p>© {new Date().getFullYear()} {site.author.name} · {site.author.location}</p>
+  </div>
+</footer>

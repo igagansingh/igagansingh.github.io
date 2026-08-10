@@ -1,0 +1,284 @@
+---
+import SlideView from './SlideView.astro';
+import type { Deck } from '../data/decks/types';
+
+interface Props {
+  deck: Deck;
+  longFormUrl?: string;
+}
+
+const { deck, longFormUrl } = Astro.props;
+
+const slidesJson = JSON.stringify(
+  deck.slides.map((s) => ({ title: s.title, kind: s.kind })),
+);
+---
+
+<div class="deck" data-count={deck.slides.length} data-slides={slidesJson}>
+  <div class="deck-progress" aria-hidden="true">
+    <div class="deck-progress-fill"></div>
+  </div>
+
+  <div class="deck-bar">
+    <span class="deck-bar-title" aria-live="polite"></span>
+    <span class="deck-count" aria-live="polite"></span>
+  </div>
+
+  <div class="deck-stage">
+    {deck.slides.map((_s, i) => (
+      <SlideView slide={deck.slides[i]} index={i} />
+    ))}
+  </div>
+
+  <div class="deck-controls">
+    <span class="deck-hint">← → or space to flip</span>
+    <button class="deck-btn deck-prev" type="button" aria-label="Previous slide" aria-disabled="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
+    </button>
+    <div class="deck-dots" role="tablist" aria-label="Slides">
+      {deck.slides.map((_, i) => (
+        <button class="deck-dot" type="button" role="tab" data-i={i} aria-label={`Go to slide ${i + 1}`} />
+      ))}
+    </div>
+    <button class="deck-btn deck-next" type="button" aria-label="Next slide" aria-disabled="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></svg>
+    </button>
+    {longFormUrl && <a class="deck-long" href={longFormUrl}>long-form ↗</a>}
+  </div>
+</div>
+
+<style>
+  .deck {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--nav-h));
+    min-height: 480px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .deck-progress {
+    height: 3px;
+    background: var(--surface-2);
+    flex-shrink: 0;
+  }
+
+  .deck-progress-fill {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width 0.45s ease;
+  }
+
+  .deck-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 84%, transparent);
+    backdrop-filter: blur(8px);
+    flex-shrink: 0;
+  }
+
+  .deck-bar-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .deck-count {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .deck-stage {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .deck-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    padding: 0.7rem 1rem;
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg) 84%, transparent);
+    backdrop-filter: blur(8px);
+    flex-shrink: 0;
+  }
+
+  .deck-btn {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-strong);
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .deck-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: scale(1.06);
+  }
+
+  .deck-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+    transform: none;
+    border-color: var(--border);
+    color: var(--muted);
+  }
+
+  .deck-dots {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 46%;
+  }
+
+  .deck-dot {
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .deck-dot:hover {
+    border-color: var(--accent);
+  }
+
+  .deck-dot.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    transform: scale(1.3);
+  }
+
+  .deck-hint {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .deck-long {
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 720px) {
+    .deck-hint {
+      display: none;
+    }
+
+    .deck-dots {
+      max-width: 58%;
+    }
+
+    .deck-long {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.deck');
+  if (!root) throw new Error('deck root not found');
+
+  document.body.classList.add('has-deck');
+
+  const slides = Array.from(root.querySelectorAll<HTMLElement>('.deck-slide'));
+  const dots = Array.from(root.querySelectorAll<HTMLElement>('.deck-dot'));
+  const prevBtn = root.querySelector<HTMLButtonElement>('.deck-prev');
+  const nextBtn = root.querySelector<HTMLButtonElement>('.deck-next');
+  const counter = root.querySelector<HTMLElement>('.deck-count');
+  const barTitle = root.querySelector<HTMLElement>('.deck-bar-title');
+  const fill = root.querySelector<HTMLElement>('.deck-progress-fill');
+  const meta = JSON.parse(root.dataset.slides ?? '[]') as { title: string; kind: string }[];
+
+  const total = slides.length;
+  let current = 0;
+
+  const clamp = (n: number) => Math.max(0, Math.min(total - 1, n));
+
+  const goTo = (i: number) => {
+    current = clamp(i);
+    slides.forEach((el, k) => {
+      const off = k - current;
+      el.style.transform = `translateX(${off * 100}%)`;
+      el.style.opacity = Math.abs(off) <= 1 ? '1' : '0';
+      el.style.visibility = Math.abs(off) > 1 ? 'hidden' : 'visible';
+      el.setAttribute('aria-hidden', off !== 0 ? 'true' : 'false');
+      el.classList.toggle('is-active', off === 0);
+    });
+    dots.forEach((d, k) => d.classList.toggle('is-active', k === current));
+    if (prevBtn) prevBtn.disabled = current === 0;
+    if (nextBtn) nextBtn.disabled = current === total - 1;
+    if (counter) counter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+    if (barTitle) barTitle.textContent = meta[current]?.title ?? '';
+    if (fill) fill.style.width = `${((current + 1) / total) * 100}%`;
+    if (history.replaceState) history.replaceState(null, '', `#/slide-${current + 1}`);
+    const rect = root.getBoundingClientRect();
+    const inView = rect.top < window.innerHeight && rect.bottom > 0;
+    if (!inView) root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const step = (delta: number) => goTo(current + delta);
+
+  window.addEventListener('keydown', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target && target.closest('input, textarea, select')) return;
+    const k = e.key;
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') {
+      e.preventDefault();
+      step(1);
+    } else if (k === 'ArrowLeft' || k === 'PageUp') {
+      e.preventDefault();
+      step(-1);
+    } else if (k === 'Home') {
+      goTo(0);
+    } else if (k === 'End') {
+      goTo(total - 1);
+    } else if (k === '0') {
+      goTo(0);
+    }
+  });
+
+  prevBtn?.addEventListener('click', () => step(-1));
+  nextBtn?.addEventListener('click', () => step(1));
+
+  dots.forEach((d) => d.addEventListener('click', () => goTo(Number(d.dataset.i ?? 0))));
+
+  let startX = 0;
+  root.addEventListener('pointerdown', (e) => {
+    startX = e.clientX;
+  });
+  root.addEventListener('pointerup', (e) => {
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) < 48) return;
+    step(dx < 0 ? 1 : -1);
+  });
+
+  const m = location.hash.match(/slide-(\d+)/);
+  goTo(m ? clamp(Number(m[1]) - 1) : 0);
+</script>

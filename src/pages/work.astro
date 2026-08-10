@@ -1,0 +1,34 @@
+---
+import Layout from '../components/Layout.astro';
+import Experience from '../components/Experience.astro';
+import Education from '../components/Education.astro';
+import Skills from '../components/Skills.astro';
+import { site } from '../data/site';
+---
+
+<Layout
+  title="Work"
+  description={`${site.author.name} — Senior Software Engineer specializing in OAuth 2.0/2.1, token & credential services, and MCP authentication.`}
+  image="/img/profile.jpg"
+>
+  <section class="section">
+    <div class="container">
+      <p class="eyebrow">Work</p>
+      <h1>Gagandeep Singh</h1>
+      <p class="muted" style="margin: 0 0 0.25rem;">
+        Senior Software Engineer · API Authentication · ServiceNow
+      </p>
+      <p class="muted" style="margin: 0 0 1.5rem;">
+        {site.author.location} · <a href={site.socials.email.url}>{site.socials.email.url.replace('mailto:', '')}</a> ·{' '}
+        <a href={site.socials.github.url} target="_blank" rel="noopener">github/igagansingh</a> ·{' '}
+        <a href={site.socials.linkedin.url} target="_blank" rel="noopener">linkedin/igagansingh</a>
+      </p>
+    </div>
+  </section>
+
+  <Experience />
+
+  <Education />
+
+  <Skills />
+</Layout>
