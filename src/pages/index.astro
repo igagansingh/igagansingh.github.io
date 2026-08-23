@@ -1,8 +1,30 @@
 ---
 import Layout from '../components/Layout.astro';
 import Hero from '../components/Hero.astro';
+import { site } from '../data/site';
+
+const personJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: site.author.name,
+  url: site.url,
+  image: `${site.url}/img/profile.jpg`,
+  jobTitle: 'Senior Software Engineer',
+  worksFor: { '@type': 'Organization', name: 'ServiceNow' },
+  email: `mailto:${site.author.email}`,
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: site.author.location,
+  },
+  sameAs: [
+    site.socials.github.url,
+    site.socials.linkedin.url,
+    site.socials.instagram.url,
+  ],
+  knowsAbout: ['OAuth 2.0', 'OAuth 2.1', 'OIDC', 'API authentication', 'Model Context Protocol (MCP)', 'Java', 'Spring Boot'],
+};
 ---
 
-<Layout title={undefined}>
+<Layout title={undefined} jsonLd={personJsonLd}>
   <Hero />
 </Layout>

@@ -24,3 +24,6 @@ pnpm-debug.log*
 .idea/
 
 start.txt
+
+# cross-post drafts (not part of the site)
+crossposts/

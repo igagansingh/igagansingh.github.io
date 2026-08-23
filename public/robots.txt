@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /astro-wanderer/
 
 Sitemap: https://igagansingh.com/sitemap-index.xml

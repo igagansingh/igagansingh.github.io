@@ -34,6 +34,18 @@ jobs:
       - name: Build site
         run: npm run build
 
+      - name: Build Astro Wanderer demo into /astro-wanderer
+        # Demo for the template at github.com/igagansingh/astro-wanderer —
+        # served from this site because the user site owns igagansingh.com
+        # and a second repo cannot bind the same domain.
+        run: |
+          git clone --depth 1 https://github.com/igagansingh/astro-wanderer.git wanderer-src
+          cd wanderer-src
+          npm ci
+          npm run build
+          mkdir -p ../dist/astro-wanderer
+          cp -R dist/. ../dist/astro-wanderer/
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
